@@ -1,11 +1,12 @@
 # Procura de carro
 
-Comparador de anúncios de carros usados reunidos de vários sites brasileiros (hoje **Mobiauto** e **OLX**), feito para achar as melhores ofertas de **Volkswagen, Fiat e Renault**, mas funciona com qualquer marca.
+Comparador de anúncios de carros usados reunidos de vários sites brasileiros (hoje **Mobiauto**, **OLX** e **Chaves na Mão**), com foco em **Curitiba e região** e nas ofertas de **Volkswagen, Fiat e Renault**. Dá para trocar a região para o Paraná ou o Brasil todo.
 
 **Acesse o site:** <https://lianmiguel666-stack.github.io/procura-de-carro/>
 
 ## O que o site faz
 
+- **Região**: Curitiba e região (padrão), Paraná ou Brasil todo.
 - **Filtros**: site de origem, marca, câmbio (automático/manual), cor, preço, ano, km, categoria, estado e busca por modelo, versão ou cidade.
 - **Preço contra a média**: cada carro mostra quanto está abaixo ou acima da mediana dos anúncios do mesmo modelo e ano.
 - **Nota de cada carro**: junta o selo de preço do Mobiauto, a diferença da média, o ano, a km por ano e o câmbio.
@@ -29,18 +30,26 @@ npm run servir
 ### Mobiauto (automático)
 
 ```bash
-npm run coletar                     # VW, Fiat e Renault, Brasil todo
+npm run coletar                     # VW, Fiat e Renault em Curitiba e região
+npm run coletar:brasil              # VW, Fiat e Renault, Brasil todo
 npm run coletar:populares           # 12 marcas mais vendidas
 node scripts/coletar.mjs --marcas volkswagen,fiat --local sp --cambio automatico --preco-max 90000 --por-modelo 12
 ```
 
 Opções: `--marcas`, `--local` (brasil, `sp`, `sp-sao-paulo`), `--cambio`, `--cores`, `--paginas`, `--ordem` (relevancia, menor-preco, mais-novo, menor-km), `--ano-min`, `--km-max`, `--preco-min`, `--preco-max`, `--por-modelo`, `--substituir`. Os anúncios de outras fontes que já estão no arquivo são mantidos.
 
+### Chaves na Mão
+
+```bash
+npm run coletar:chavesnamao         # Curitiba, VW, Fiat e Renault
+node scripts/chavesnamao.mjs --cidade pr-curitiba --marcas volkswagen,chevrolet --paginas 5
+```
+
 ### OLX (pelo navegador)
 
 A OLX não deixa scripts de fora do navegador lerem as páginas, então a coleta roda no seu navegador:
 
-1. Abra <https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios>.
+1. Abra <https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios>. Para Curitiba, troque no script o endereço para incluir `/estado-pr/regiao-de-curitiba-e-paranagua` depois da marca.
 2. Aperte F12, vá em **Console**, cole o conteúdo de `scripts/olx-console.js` e aperte Enter.
 3. Ele baixa `olx.json`. Mova para a pasta do projeto e rode `npm run juntar olx.json`.
 
@@ -57,7 +66,9 @@ O workflow `.github/workflows/atualizar.yml` roda a coleta do Mobiauto todo dia 
 
 - **Webmotors**: bloqueia leitura automática (responde 403).
 - **Kavak**: carrega os carros só depois que a página abre no navegador.
-- **iCarros, Mercado Livre, Chaves na Mão, Usados BR e seminovos de locadoras**: ainda não têm coletor. A página traz links prontos para todos.
+- **Mercado Livre**: pede login para ver a busca.
+- **iCarros**: hoje funciona como catálogo, sem anúncios para listar.
+- **Usados BR e seminovos de locadoras**: ainda não têm coletor. A página traz links prontos para todos.
 
 ## Estrutura
 
@@ -65,6 +76,7 @@ O workflow `.github/workflows/atualizar.yml` roda a coleta do Mobiauto todo dia 
 index.html, style.css, app.js   site estático
 data/cars.json                  anúncios (lista em "carros")
 scripts/coletar.mjs             coletor do Mobiauto
+scripts/chavesnamao.mjs         coletor do Chaves na Mão
 scripts/olx-console.js          coletor da OLX (rodar no navegador)
 scripts/juntar.mjs              junta um arquivo de outra fonte ao data/cars.json
 scripts/servir.mjs              servidor local

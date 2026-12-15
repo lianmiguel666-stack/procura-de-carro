@@ -7,7 +7,9 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "servir": "node scripts/servir.mjs",
-    "coletar": "node scripts/coletar.mjs",
+    "coletar": "node scripts/coletar.mjs --local pr-curitiba --ano-min 2015 --km-max 150000 --por-modelo 12",
+    "coletar:brasil": "node scripts/coletar.mjs --por-modelo 10",
+    "coletar:chavesnamao": "node scripts/chavesnamao.mjs",
     "coletar:populares": "node scripts/coletar.mjs --marcas populares --paginas 1",
     "juntar": "node scripts/juntar.mjs"
   }

@@ -154,12 +154,13 @@ async function main() {
   carros.sort((a, b) => a.marca.localeCompare(b.marca) || a.modelo.localeCompare(b.modelo) || a.preco - b.preco);
 
   // mantém anúncios de outras fontes (ex.: OLX) que já estavam no arquivo
-  let outros = [], fontes = [];
+  let outros = [], fontes = [], extra = {};
   if (!o.substituir) {
     try {
       const antigo = JSON.parse(await readFile(o.saida, 'utf8'));
       outros = (antigo.carros || []).filter(c => c.fonte && c.fonte !== 'mobiauto');
       fontes = (antigo.fontes || []).filter(f => f.nome !== 'Mobiauto');
+      if (antigo.regiaoPadrao) extra.regiaoPadrao = antigo.regiaoPadrao;
     } catch {}
   }
   const agora = new Date().toISOString();
@@ -171,7 +172,8 @@ async function main() {
     fonte: fontes.map(f => f.nome).join(' + '),
     fontes,
     filtros: { marcas: o.marcas, local: o.local, cambio: o.cambio, cores: o.cores, paginas: o.paginas, anoMin: o.anoMin, kmMax: o.kmMax, precoMax: o.precoMax },
-    estoque,
+    ...extra,
+    [o.local === 'brasil' ? 'estoque' : 'estoqueCuritiba']: estoque,
     carros,
   };
   await mkdir(dirname(o.saida), { recursive: true });

@@ -7,6 +7,7 @@
 (async () => {
   const MARCAS = ['vw-volkswagen', 'fiat', 'renault'];   // slugs da OLX (ex.: chevrolet, hyundai, toyota)
   const CAMBIOS = { 2: 'Automático', 1: 'Manual' };      // gb=2 automático, gb=1 manual
+  const REGIAO = '/estado-pr/regiao-de-curitiba-e-paranagua'; // deixe '' para o Brasil todo
   const PAGINAS = 3;                                     // 50 anúncios por página
   const ANO_MIN = 2015, KM_MAX = 150000;
   const CORES = ['branco', 'prata', 'preto', 'cinza', 'vermelho', 'azul', 'verde', 'bege', 'marrom', 'amarelo', 'dourado', 'vinho', 'laranja'];
@@ -15,7 +16,7 @@
 
   const todos = new Map();
   for (const m of MARCAS) for (const gb of Object.keys(CAMBIOS)) for (let p = 1; p <= PAGINAS; p++) {
-    const url = `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/${m}?gb=${gb}${p > 1 ? '&o=' + p : ''}`;
+    const url = `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/${m}${REGIAO}?gb=${gb}${p > 1 ? '&o=' + p : ''}`;
     try {
       const html = await (await fetch(url)).text();
       const doc = new DOMParser().parseFromString(html, 'text/html');

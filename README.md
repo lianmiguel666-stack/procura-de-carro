@@ -1,0 +1,75 @@
+# Procura de carro
+
+Comparador de anúncios de carros usados reunidos de vários sites brasileiros (hoje **Mobiauto** e **OLX**), feito para achar as melhores ofertas de **Volkswagen, Fiat e Renault**, mas funciona com qualquer marca.
+
+## O que o site faz
+
+- **Filtros**: site de origem, marca, câmbio (automático/manual), cor, preço, ano, km, categoria, estado e busca por modelo, versão ou cidade.
+- **Preço contra a média**: cada carro mostra quanto está abaixo ou acima da mediana dos anúncios do mesmo modelo e ano.
+- **Nota de cada carro**: junta o selo de preço do Mobiauto, a diferença da média, o ano, a km por ano e o câmbio.
+- **Anúncios suspeitos**: km impossível ou preço 30% abaixo da média ficam marcados e escondidos por padrão (possível erro ou golpe).
+- **Favoritos** e **comparação lado a lado** de até 4 carros (ficam salvos no seu navegador).
+- **Cartões ou tabela**, e **Copiar planilha** para colar no Excel ou Google Planilhas.
+- **Melhores escolhas por orçamento**, calculadas a partir dos anúncios.
+- **Ranking dos melhores sites** para comprar carro, com links prontos por marca.
+
+## Rodar no computador
+
+Precisa do [Node.js](https://nodejs.org) 18 ou mais novo. Não há dependências para instalar.
+
+```bash
+npm run servir
+# abra http://localhost:8080
+```
+
+## Atualizar os anúncios
+
+### Mobiauto (automático)
+
+```bash
+npm run coletar                     # VW, Fiat e Renault, Brasil todo
+npm run coletar:populares           # 12 marcas mais vendidas
+node scripts/coletar.mjs --marcas volkswagen,fiat --local sp --cambio automatico --preco-max 90000 --por-modelo 12
+```
+
+Opções: `--marcas`, `--local` (brasil, `sp`, `sp-sao-paulo`), `--cambio`, `--cores`, `--paginas`, `--ordem` (relevancia, menor-preco, mais-novo, menor-km), `--ano-min`, `--km-max`, `--preco-min`, `--preco-max`, `--por-modelo`, `--substituir`. Os anúncios de outras fontes que já estão no arquivo são mantidos.
+
+### OLX (pelo navegador)
+
+A OLX não deixa scripts de fora do navegador lerem as páginas, então a coleta roda no seu navegador:
+
+1. Abra <https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios>.
+2. Aperte F12, vá em **Console**, cole o conteúdo de `scripts/olx-console.js` e aperte Enter.
+3. Ele baixa `olx.json`. Mova para a pasta do projeto e rode `npm run juntar olx.json`.
+
+### Atualização diária no GitHub
+
+O workflow `.github/workflows/atualizar.yml` roda a coleta do Mobiauto todo dia às 7h e salva `data/cars.json`. Se o Mobiauto bloquear os servidores do GitHub, a coleta falha sem mudar nada; aí rode `npm run coletar` no seu computador e faça push.
+
+## Publicar no GitHub Pages
+
+1. No repositório, vá em **Settings > Pages** e em **Source** escolha **GitHub Actions**.
+2. Cada push na `main` publica o site (workflow `pages.yml`).
+
+## Sites que não entram na coleta
+
+- **Webmotors**: bloqueia leitura automática (responde 403).
+- **Kavak**: carrega os carros só depois que a página abre no navegador.
+- **iCarros, Mercado Livre, Chaves na Mão, Usados BR e seminovos de locadoras**: ainda não têm coletor. A página traz links prontos para todos.
+
+## Estrutura
+
+```
+index.html, style.css, app.js   site estático
+data/cars.json                  anúncios (lista em "carros")
+scripts/coletar.mjs             coletor do Mobiauto
+scripts/olx-console.js          coletor da OLX (rodar no navegador)
+scripts/juntar.mjs              junta um arquivo de outra fonte ao data/cars.json
+scripts/servir.mjs              servidor local
+```
+
+Cada anúncio em `data/cars.json` tem: `id, preco, km, marca, modelo, versao, ano, anoModelo, categoria, cambio, cor, cidade, uf, selo, url, fonte`.
+
+## Aviso
+
+Os dados vêm de páginas públicas e servem só para pesquisa pessoal. Respeite os termos de uso de cada site, não rode as coletas com frequência alta e sempre confirme preço e disponibilidade no anúncio original.

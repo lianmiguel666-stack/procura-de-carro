@@ -1,0 +1,29 @@
+name: Atualizar anúncios do Mobiauto
+
+# Roda todo dia às 7h (horário de Brasília) e também pelo botão "Run workflow".
+# Se o site bloquear o servidor do GitHub, a coleta falha e nada é alterado:
+# nesse caso rode "npm run coletar" no seu computador.
+on:
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/coletar.mjs --ano-min 2015 --km-max 150000 --por-modelo 12
+      - name: Salvar se mudou
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cars.json
+          git diff --cached --quiet || git commit -m "Atualiza anúncios do Mobiauto"
+          git push

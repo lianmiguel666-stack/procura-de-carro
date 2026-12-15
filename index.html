@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Procura de carro</title>
+<meta name="claude:search" content="Comparador de anúncios de carros usados reunidos de vários sites brasileiros, com filtros por marca, cor, câmbio automático ou manual, preço, ano, quilometragem, estado e site de origem. Mostra quanto cada carro está abaixo ou acima da média do modelo, permite favoritar e comparar carros lado a lado, e traz um guia dos melhores sites de compra de carros. Parecido com um agregador de classificados de veículos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Procura de carro: as melhores ofertas de vários sites, num lugar só</h1>
+<p id="sub">Carregando anúncios…</p>
+<div class="stats" id="stats"></div>
+</header>
+<nav class="scroll" aria-label="Seções">
+<a href="#busca">Buscar carros</a><a href="#escolhas">Melhores escolhas</a><a href="#sites">Melhores sites</a><a href="#mercado">Estoque no Brasil</a><a href="#dicas">Antes de comprar</a>
+</nav>
+
+<div class="tool" id="busca">
+<aside aria-label="Filtros">
+<div><label for="q">Buscar modelo, versão ou cidade</label><input type="search" id="q" placeholder="Ex.: Polo, Kardian, Curitiba"></div>
+<div><span class="lab">Site</span><div class="chips" id="fFonte"></div></div>
+<div><span class="lab">Marca</span><div class="chips" id="fMk"></div></div>
+<div><span class="lab">Câmbio</span><div class="chips" id="fTr"></div></div>
+<div><span class="lab">Cor</span><div class="chips" id="fCor"></div></div>
+<div><span class="lab">Preço (R$)</span><div class="row2"><input type="number" id="pmin" placeholder="Mínimo" inputmode="numeric" aria-label="Preço mínimo"><input type="number" id="pmax" placeholder="Máximo" inputmode="numeric" aria-label="Preço máximo"></div></div>
+<div class="row2">
+<div><label for="ano">Ano mínimo</label><select id="ano"></select></div>
+<div><label for="km">Km máximo</label><select id="km"><option value="">Qualquer</option><option value="30000">Até 30.000</option><option value="50000">Até 50.000</option><option value="80000">Até 80.000</option><option value="100000">Até 100.000</option><option value="120000">Até 120.000</option></select></div>
+</div>
+<div class="row2">
+<div><label for="cat">Categoria</label><select id="cat"></select></div>
+<div><label for="uf">Estado</label><select id="uf"></select></div>
+</div>
+<label class="chk"><input type="checkbox" id="bom"> Abaixo da média ou com selo de bom preço</label>
+<label class="chk"><input type="checkbox" id="safe" checked> Esconder anúncios suspeitos</label>
+<label class="chk"><input type="checkbox" id="fav"> Só meus favoritos</label>
+<div><label for="ord">Ordenar por</label><select id="ord"><option value="score">Melhor nota</option><option value="diff">Mais abaixo da média</option><option value="p">Menor preço</option><option value="-p">Maior preço</option><option value="-ano">Mais novo</option><option value="km">Menos km</option></select></div>
+<button class="reset" id="reset">Limpar filtros</button>
+</aside>
+<div>
+<div class="bar"><div class="n" id="count"></div>
+<div class="tools"><button type="button" id="vGrid" aria-pressed="true">Cartões</button><button type="button" id="vList" aria-pressed="false">Tabela</button><button type="button" id="csv">Copiar planilha</button></div></div>
+<p class="ext" id="ext"></p>
+<div id="list"><div class="loading">Carregando anúncios…</div></div>
+<button class="more" id="more" hidden>Mostrar mais</button>
+</div>
+</div>
+
+<section id="escolhas">
+<h2>Melhores escolhas por orçamento</h2>
+<p class="lead">Calculado a partir dos anúncios: os modelos automáticos com mais carros abaixo da média, em cada faixa de preço. Toque em um para ver os anúncios.</p>
+<div class="picks" id="picks"></div>
+</section>
+
+<section id="sites">
+<h2>Os melhores sites para olhar</h2>
+<p class="lead">Em ordem de utilidade para quem quer bom preço. Os dois primeiros alimentam esta página; os outros abrem direto no site.</p>
+<div class="sites" id="siteList"></div>
+</section>
+
+<section id="mercado">
+<h2>Automáticos são minoria no estoque</h2>
+<p class="lead" id="mktLead">Total de anúncios por marca no Mobiauto, na última coleta.</p>
+<div class="mkt" id="mkt"></div>
+</section>
+
+<section id="dicas">
+<h2>Antes de fechar negócio</h2>
+<ol class="tips">
+<li>Compare o preço com a <a href="https://veiculos.fipe.org.br/">Tabela FIPE</a> do mesmo ano e versão. Preço muito abaixo da média pede mais cuidado, não menos: a página marca esses anúncios.</li>
+<li>Peça o número do chassi e consulte multas, débitos, sinistro, leilão e restrição antes de qualquer sinal em dinheiro.</li>
+<li>Leve a um mecânico de confiança ou faça vistoria cautelar. Em automático, peça o histórico de troca de óleo do câmbio.</li>
+<li>Km muito baixa em carro com vários anos costuma ser erro de digitação. Confirme no painel e nas revisões.</li>
+<li>Nunca pague por PIX a pessoa diferente do dono ou da loja, e desconfie de "preço só hoje". Golpe do falso vendedor é comum na OLX e em grupos.</li>
+<li>Ex-locadora tem revisões em dia, mas costuma ter km alta. Concessionária cobra mais e dá garantia. Particular é mais barato e mais arriscado.</li>
+</ol>
+</section>
+
+<footer id="foot"></footer>
+</div>
+
+<div id="cmpBar" hidden><span id="cmpN"></span><button type="button" id="cmpGo">Comparar</button><button type="button" id="cmpClr">Limpar</button></div>
+<dialog id="dlg"><div class="dlg"><header><h2 style="margin:0">Comparação</h2><button type="button" id="dlgX">Fechar</button></header><div class="scroll" id="cmpTable"></div></div></dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

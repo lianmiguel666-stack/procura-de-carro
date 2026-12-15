@@ -1,0 +1,14 @@
+{
+  "name": "procura-de-carro",
+  "version": "1.0.0",
+  "description": "Comparador de anúncios de carros usados de vários sites brasileiros",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "servir": "node scripts/servir.mjs",
+    "coletar": "node scripts/coletar.mjs",
+    "coletar:populares": "node scripts/coletar.mjs --marcas populares --paginas 1",
+    "juntar": "node scripts/juntar.mjs"
+  }
+}

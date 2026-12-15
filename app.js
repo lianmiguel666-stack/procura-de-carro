@@ -13,6 +13,15 @@ const FONTES = { mobiauto: 'Mobiauto', olx: 'OLX', chavesnamao: 'Chaves na Mão'
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2 0 3.4 1.1 4.4 2.5C12 6.1 13.4 5 15.4 5 19 5 21 8.6 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg>';
 const ANO_ATUAL = new Date().getFullYear();
 
+// Confiança de cada site: base da nota de segurança dos anúncios dele
+const CONFIANCA = {
+  mobiauto: { base: 30, vendedor: 'Loja', nivel: 'Alta', motivo: 'Só lojas e concessionárias com CNPJ anunciam; o site compara o preço com o mercado.' },
+  chavesnamao: { base: 25, vendedor: 'Loja', nivel: 'Alta', motivo: 'Quase só lojas cadastradas, com endereço e telefone da loja no anúncio.' },
+  olx: { base: 0, vendedor: 'Loja ou particular', nivel: 'Média', motivo: 'Qualquer pessoa anuncia sem verificação. É onde mais acontecem golpes de falso vendedor.' },
+};
+const NIVEIS = [['alta', 'Segurança alta', 60], ['media', 'Segurança média', 40], ['baixa', 'Segurança baixa', -Infinity]];
+const nivelDe = n => NIVEIS.find(([, , min]) => n >= min);
+
 let cars = [], meta = {};
 const st = { fonte: new Set(), mk: new Set(), tr: new Set(), cor: new Set() };
 let favs = new Set(store.get('pc-favs', []));
@@ -40,9 +49,25 @@ function prepara(lista) {
     if (c.diff != null && c.diff <= -30) c.avisos.push('Preço muito abaixo da média: cuidado com golpe');
     if (c.km == null) c.avisos.push('Sem km no anúncio');
     c.suspeito = c.avisos.length > 0 && !(c.avisos.length === 1 && c.km == null);
+    // nível de segurança: site + dados completos + preço coerente
+    const conf = CONFIANCA[c.fonte] || { base: 20, vendedor: 'Não informado' };
+    c.vendedor = conf.vendedor;
+    c.motivosSeg = [];
+    let seg = conf.base;
+    c.motivosSeg.push(`${FONTES[c.fonte] || c.fonte}: ${conf.vendedor === 'Loja' ? 'anúncio de loja' : 'pode ser particular'}`);
+    if (c.km != null && c.km >= 1000) { seg += 10; } else c.motivosSeg.push('km ausente ou estranha');
+    if (c.cidade) seg += 10; else c.motivosSeg.push('cidade não informada');
+    if (c.diff == null) seg += 5;
+    else if (c.diff > -25 && c.diff < 20) seg += 10;
+    else if (c.diff <= -30) { seg -= 30; c.motivosSeg.push('preço muito abaixo da média'); }
+    else c.motivosSeg.push('preço fora da média');
+    if (c.selo) seg += 5;
+    if (c.km != null && c.km < 1000 && c.ano < ANO_ATUAL - 1) seg -= 25;
+    c.seg = Math.max(0, Math.min(100, seg + 20));
+    c.nivel = nivelDe(c.seg)[0];
     const selo = c.selo === 'super' ? 22 : c.selo === 'bom' ? 14 : 0;
     const desc = c.diff == null ? 0 : Math.max(-15, Math.min(20, -c.diff));
-    c.score = Math.round(selo + desc + Math.max(0, 30 - idade * 3) + (kmAno < 12000 ? 15 : kmAno < 18000 ? 8 : 0) + (c.km != null && c.km < 60000 ? 8 : 0) + (c.cambio === 'Automático' ? 10 : 0) - (c.suspeito ? 30 : 0));
+    c.score = Math.round(selo + desc + Math.max(0, 30 - idade * 3) + (kmAno < 12000 ? 15 : kmAno < 18000 ? 8 : 0) + (c.km != null && c.km < 60000 ? 8 : 0) + (c.cambio === 'Automático' ? 10 : 0) - (c.suspeito ? 30 : 0) + Math.round((c.seg - 50) / 5));
     c.barato = c.selo || (c.diff != null && c.diff <= -5);
     c.busca = `${c.marca} ${c.modelo} ${c.versao} ${c.cidade} ${c.uf}`.toLowerCase();
   }
@@ -72,8 +97,8 @@ const ufLocal = () => meta.regiaoPadrao?.uf || 'PR';
 const cidadesLocal = () => new Set(meta.regiaoPadrao?.cidades || []);
 const naRegiao = (c, reg) => !reg || (reg === 'local' ? cidadesLocal().has(c.cidade) : c.uf === ufLocal());
 
-const campos = ['reg', 'q', 'pmin', 'pmax', 'ano', 'km', 'cat', 'uf', 'ord'];
-const checks = ['bom', 'safe', 'fav'];
+const campos = ['reg', 'seg', 'q', 'pmin', 'pmax', 'ano', 'km', 'cat', 'uf', 'ord'];
+const checks = ['bom', 'fav'];
 function salvaFiltros() {
   const f = { fonte: [...st.fonte], mk: [...st.mk], tr: [...st.tr], cor: [...st.cor] };
   for (const id of campos) f[id] = $(id).value;
@@ -93,21 +118,23 @@ function filtrados() {
   const q = $('q').value.trim().toLowerCase(), pmin = +$('pmin').value || 0, pmax = +$('pmax').value || Infinity;
   const reg = $('reg').value;
   const ano = +$('ano').value || 0, km = +$('km').value || Infinity, cat = $('cat').value, uf = $('uf').value;
-  const bom = $('bom').checked, safe = $('safe').checked, fav = $('fav').checked;
+  const bom = $('bom').checked, fav = $('fav').checked, seg = $('seg').value;
   const r = cars.filter(c =>
     naRegiao(c, reg) && (!st.fonte.size || st.fonte.has(c.fonte)) && (!st.mk.size || st.mk.has(c.marca)) && (!st.tr.size || st.tr.has(c.cambio)) && (!st.cor.size || st.cor.has(c.cor)) &&
     c.preco >= pmin && c.preco <= pmax && c.ano >= ano && (km === Infinity || (c.km != null && c.km <= km)) && (!cat || c.categoria === cat) && (!uf || c.uf === uf) &&
-    (!bom || c.barato) && (!safe || !c.suspeito) && (!fav || favs.has(String(c.id))) && (!q || q.split(/\s+/).every(w => c.busca.includes(w))));
+    (!bom || c.barato) && (!seg || (seg === 'alta' ? c.nivel === 'alta' : c.nivel !== 'baixa')) && (!fav || favs.has(String(c.id))) && (!q || q.split(/\s+/).every(w => c.busca.includes(w))));
   const o = $('ord').value;
   const sorts = {
     score: (a, b) => b.score - a.score || a.preco - b.preco, p: (a, b) => a.preco - b.preco, '-p': (a, b) => b.preco - a.preco,
     '-ano': (a, b) => b.ano - a.ano || (a.km ?? 1e9) - (b.km ?? 1e9), km: (a, b) => (a.km ?? 1e9) - (b.km ?? 1e9),
     diff: (a, b) => (a.diff ?? 99) - (b.diff ?? 99),
+    seg: (a, b) => b.seg - a.seg || b.score - a.score,
   };
   return r.sort(sorts[o] || sorts.score);
 }
 
 const diffTxt = c => c.diff == null ? '' : c.diff <= -1 ? `<span class="diff down">${-c.diff}% abaixo da média</span>` : c.diff >= 1 ? `<span class="diff up">${c.diff}% acima da média</span>` : '<span class="diff up">na média</span>';
+const segTag = c => { const [k, nome] = nivelDe(c.seg); return `<div class="seg seg-${k}" title="${esc(c.motivosSeg.join('; '))}">${nome} · ${c.seg}/100 · ${esc(c.vendedor)}</div>`; };
 const selo = c => c.selo === 'super' ? '<span class="tag t2">Super preço</span>' : c.selo === 'bom' ? '<span class="tag t1">Bom preço</span>' : '';
 
 function card(c) {
@@ -117,6 +144,7 @@ function card(c) {
 <div class="top"><div><div class="mk">${esc(c.marca)} <span class="src">${esc(FONTES[c.fonte] || c.fonte)}</span></div><h3>${esc(c.modelo)}</h3></div>${selo(c)}</div>
 <div class="ver">${esc(c.versao)}</div>
 <div class="price">${brl(c.preco)}</div>${diffTxt(c)}
+${segTag(c)}
 <div class="specs"><span>${c.ano}${c.anoModelo && c.anoModelo !== c.ano ? '/' + c.anoModelo : ''}</span><span>${kmf(c.km)}</span><span>${esc(c.cambio)}</span>${c.cor ? `<span><span class="dot" style="background:${CORES[c.cor] || '#999'};vertical-align:-2px"></span> ${esc(c.cor)}</span>` : ''}<span>${esc(c.categoria)}</span></div>
 ${c.avisos.map(a => `<div class="warn">${esc(a)}</div>`).join('')}
 <div class="loc">${esc([c.cidade, c.uf].filter(Boolean).join(' - ') || 'Local não informado')} · nota ${c.score}</div></a>
@@ -125,9 +153,9 @@ ${c.avisos.map(a => `<div class="warn">${esc(a)}</div>`).join('')}
 }
 
 function tabela(r) {
-  return `<div class="scroll"><table><thead><tr><th>Carro</th><th>Preço</th><th>Média</th><th>Ano</th><th>Km</th><th>Câmbio</th><th>Cor</th><th>Local</th><th>Site</th><th></th></tr></thead><tbody>${r.map(c => `<tr>
+  return `<div class="scroll"><table><thead><tr><th>Carro</th><th>Preço</th><th>Média</th><th>Ano</th><th>Km</th><th>Câmbio</th><th>Cor</th><th>Local</th><th>Site</th><th>Segurança</th><th></th></tr></thead><tbody>${r.map(c => `<tr>
 <td><a href="${esc(c.url)}" target="_blank" rel="noopener"><b>${esc(c.marca + ' ' + c.modelo)}</b></a><br>${esc(c.versao)}${c.avisos.length ? `<br><span class="warn">${esc(c.avisos[0])}</span>` : ''}</td>
-<td class="n">${brl(c.preco)}</td><td class="n">${c.diff == null ? '' : (c.diff > 0 ? '+' : '') + c.diff + '%'}</td><td>${c.ano}</td><td class="n">${c.km == null ? '' : c.km.toLocaleString('pt-BR')}</td><td>${esc(c.cambio)}</td><td>${esc(c.cor)}</td><td>${esc([c.cidade, c.uf].filter(Boolean).join(' - '))}</td><td>${esc(FONTES[c.fonte] || c.fonte)}</td>
+<td class="n">${brl(c.preco)}</td><td class="n">${c.diff == null ? '' : (c.diff > 0 ? '+' : '') + c.diff + '%'}</td><td>${c.ano}</td><td class="n">${c.km == null ? '' : c.km.toLocaleString('pt-BR')}</td><td>${esc(c.cambio)}</td><td>${esc(c.cor)}</td><td>${esc([c.cidade, c.uf].filter(Boolean).join(' - '))}</td><td>${esc(FONTES[c.fonte] || c.fonte)}</td><td><span class="seg seg-${c.nivel}">${c.seg}</span></td>
 <td><div class="acts"><button type="button" data-fav="${esc(String(c.id))}" aria-pressed="${favs.has(String(c.id))}" aria-label="Favoritar">${HEART}</button><button type="button" data-cmp="${esc(String(c.id))}" aria-pressed="${cmp.has(String(c.id))}">Comparar</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -178,6 +206,8 @@ function compara() {
     ['Câmbio', c => esc(c.cambio)], ['Cor', c => esc(cap(c.cor))], ['Categoria', c => esc(c.categoria)],
     ['Local', c => esc([c.cidade, c.uf].filter(Boolean).join(' - '))], ['Site', c => esc(FONTES[c.fonte] || c.fonte)],
     ['Nota', c => c.score, c => c.score === min(x => x.score, 1)],
+    ['Segurança', c => `${c.seg}/100 (${nivelDe(c.seg)[1].replace('Segurança ', '')})`, c => c.seg === min(x => x.seg, 1)],
+    ['Vendedor', c => esc(c.vendedor)],
     ['Avisos', c => c.avisos.map(esc).join('<br>') || 'Nenhum'],
   ];
   $('cmpTable').innerHTML = `<table><thead><tr><th></th>${sel.map(c => `<th><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.marca + ' ' + c.modelo)}</a><br>${esc(c.versao)}</th>`).join('')}</tr></thead><tbody>${linhas.map(([n, f, best]) => `<tr><th>${n}</th>${sel.map(c => `<td class="${best && best(c) ? 'best' : ''}">${f(c)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="score">Em verde, o melhor de cada linha.</p>`;
@@ -200,7 +230,7 @@ function picks() {
   for (const [nome, a, b] of faixas) {
     const g = {};
     const reg = meta.regiaoPadrao ? 'local' : '';
-    for (const c of cars) if (naRegiao(c, reg) && !c.suspeito && c.preco >= a && c.preco < b && c.ano >= 2017) (g[c.marca + '|' + c.modelo] ??= []).push(c);
+    for (const c of cars) if (naRegiao(c, reg) && !c.suspeito && c.nivel !== 'baixa' && c.preco >= a && c.preco < b && c.ano >= 2017) (g[c.marca + '|' + c.modelo] ??= []).push(c);
     const rank = Object.entries(g).map(([k, l]) => {
       const auto = l.filter(c => c.cambio === 'Automático');
       const baratos = l.filter(c => c.barato);
@@ -228,20 +258,20 @@ function picks() {
 }
 
 const SITES = [
-  { n: 'Mobiauto', d: 'Fonte desta página. Filtros bons de cor, câmbio e cidade (inclusive Curitiba), e selo de "Bom preço" ou "Super preço" comparando com o mercado. Muitas lojas e concessionárias.', l: m => `https://www.mobiauto.com.br/comprar/carros/pr-curitiba/${m}` },
-  { n: 'OLX', d: 'Fonte desta página. Onde estão mais vendedores particulares, então dá para achar preços menores. É também onde há mais golpes: nunca pague antes de ver o carro e o documento.', l: m => `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/${m === 'volkswagen' ? 'vw-volkswagen' : m}/estado-pr/regiao-de-curitiba-e-paranagua` },
-  { n: 'Chaves na Mão', d: 'Fonte desta página. Muito forte em Curitiba: muitas lojas da cidade anunciam aqui, com preço e cor já no anúncio.', l: m => `https://www.chavesnamao.com.br/carros/pr-curitiba/${m}/` },
-  { n: 'Webmotors', d: 'O maior estoque do país, com comparação com a FIPE em cada anúncio. Bloqueia leitura automática, então abra pelos botões e filtre lá.', l: m => `https://www.webmotors.com.br/carros/estoque/${m}` },
-  { n: 'Kavak', d: 'Seminovos com preço fixo, inspeção e garantia da própria empresa. Costuma ser mais caro que particular, mas com menos risco.', l: m => `https://www.kavak.com/br/seminovos/${m}` },
-  { n: 'iCarros', d: 'Hoje funciona mais como catálogo e guia de preços do que como classificado. Bom para ler sobre o modelo antes de comprar.', x: [['Abrir iCarros', 'https://www.icarros.com.br/']] },
-  { n: 'Mercado Livre Veículos', d: 'Muitas lojas pequenas e particulares, com filtros por câmbio e cor. Pede login para ver a busca, por isso não entra na coleta.', x: [['Abrir Mercado Livre', 'https://carros.mercadolivre.com.br/']] },
-  { n: 'Usados BR', d: 'Classificado menor, com menos concorrência de compradores. Vale olhar quando o modelo que você quer está escasso.', x: [['Abrir Usados BR', 'https://www.usadosbr.com/']] },
-  { n: 'Seminovos de locadoras', d: 'Carros com revisões feitas na rede e preço tabelado. Km costuma ser alta, mas o histórico é conhecido.', x: [['Localiza Seminovos', 'https://seminovos.localiza.com/'], ['Movida Seminovos', 'https://www.seminovosmovida.com.br/'], ['Unidas Seminovos', 'https://www.seminovosunidas.com.br/']] },
-  { n: 'Tabela FIPE', d: 'Não vende carros, mas é a referência de preço. Consulte o mesmo ano e versão antes de negociar.', x: [['Consultar FIPE', 'https://veiculos.fipe.org.br/']] },
+  { n: 'Seminovos de locadoras', c: 'Alta', cm: 'A empresa vende direto, com nota fiscal, revisões na rede e garantia. Km costuma ser alta.', x: [['Localiza Seminovos', 'https://seminovos.localiza.com/'], ['Movida Seminovos', 'https://www.seminovosmovida.com.br/'], ['Unidas Seminovos', 'https://www.seminovosunidas.com.br/']] },
+  { n: 'Kavak', c: 'Alta', cm: 'A própria empresa vende, depois de inspeção, com garantia e troca. Costuma ser mais caro.', l: m => `https://www.kavak.com/br/seminovos/${m}` },
+  { n: 'Mobiauto', c: 'Alta', f: 1, cm: 'Só lojas e concessionárias com CNPJ anunciam, e o site marca "Bom preço" comparando com o mercado.', l: m => `https://www.mobiauto.com.br/comprar/carros/pr-curitiba/${m}` },
+  { n: 'Chaves na Mão', c: 'Alta', f: 1, cm: 'Quase só lojas cadastradas, com endereço da loja. Muito forte em Curitiba.', l: m => `https://www.chavesnamao.com.br/carros/pr-curitiba/${m}/` },
+  { n: 'Webmotors', c: 'Média', cm: 'Maior estoque do país, com lojas e particulares e comparação com a FIPE. Bloqueia leitura automática, então abra pelos botões.', l: m => `https://www.webmotors.com.br/carros/estoque/${m}` },
+  { n: 'Mercado Livre Veículos', c: 'Média', cm: 'Lojas e particulares; o perfil do vendedor mostra reputação. Pede login para ver a busca.', x: [['Abrir Mercado Livre', 'https://carros.mercadolivre.com.br/']] },
+  { n: 'Usados BR', c: 'Média', cm: 'Classificado menor, quase só lojas. Vale olhar quando o modelo está escasso.', x: [['Abrir Usados BR', 'https://www.usadosbr.com/']] },
+  { n: 'OLX', c: 'Baixa', f: 1, cm: 'Qualquer pessoa anuncia sem verificação. Tem os menores preços, mas também a maioria dos golpes: nunca pague sinal antes de ver o carro e o documento.', l: m => `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/${m === 'volkswagen' ? 'vw-volkswagen' : m}/estado-pr/regiao-de-curitiba-e-paranagua` },
+  { n: 'Tabela FIPE', c: 'Referência', cm: 'Não vende carros: é a referência oficial de preço. Consulte antes de negociar.', x: [['Consultar FIPE', 'https://veiculos.fipe.org.br/']] },
 ];
+const NIVEL_CLS = { Alta: 'alta', 'Média': 'media', Baixa: 'baixa', 'Referência': 'media' };
 function sites() {
   const marcas = [...new Set(cars.map(c => c.marca))].slice(0, 6);
-  $('siteList').innerHTML = SITES.map((s, i) => `<div class="site"><div class="rk">${i + 1}</div><div><h3>${s.n}</h3><p>${s.d}</p><div class="links">${s.l ? marcas.map(m => `<a href="${s.l(m.toLowerCase())}" target="_blank" rel="noopener">${esc(m)}</a>`).join('') : ''}${(s.x || []).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</div></div></div>`).join('');
+  $('siteList').innerHTML = SITES.map((s, i) => `<div class="site"><div class="rk">${i + 1}</div><div><h3>${s.n} <span class="seg seg-${NIVEL_CLS[s.c]}">Confiança ${s.c.toLowerCase()}</span>${s.f ? ' <span class="src">Fonte desta página</span>' : ''}</h3><p>${s.cm}</p><div class="links">${s.l ? marcas.map(m => `<a href="${s.l(m.toLowerCase())}" target="_blank" rel="noopener">${esc(m)}</a>`).join('') : ''}${(s.x || []).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</div></div></div>`).join('');
 }
 
 function mercado() {
@@ -258,8 +288,8 @@ function topo() {
   const nLoc = meta.regiaoPadrao ? cars.filter(c => naRegiao(c, 'local')).length : 0;
   $('sub').textContent = `${cars.length} anúncios de ${fontes.map(f => f.nome).join(', ')}, coletados em ${data(meta.geradoEm)}${nLoc ? `, sendo ${nLoc} em ${meta.regiaoPadrao.nome}` : ''}. Filtre por cor, câmbio, preço, ano e km. Cada carro mostra quanto está abaixo ou acima da média do mesmo modelo e ano.`;
   const auto = cars.filter(c => c.cambio === 'Automático').length, bar = cars.filter(c => c.barato && !c.suspeito).length;
-  $('stats').innerHTML = [[cars.length, 'anúncios'], [auto, 'automáticos'], [bar, 'abaixo da média ou com selo'], [brl(Math.min(...cars.map(c => c.preco))), 'mais barato']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
-  $('foot').innerHTML = `<p><b>Como estes dados foram feitos.</b> Anúncios lidos de ${fontes.map(f => `${esc(f.nome)} (${data(f.quando)})`).join(' e ')}. A média de cada carro é a mediana dos anúncios do mesmo modelo e ano aqui reunidos (precisa de 3 ou mais). Anúncios com km impossível ou preço 30% abaixo da média ficam escondidos por padrão. Webmotors bloqueia leitura automática e Kavak carrega os carros só no navegador, então use os links. Preços mudam todo dia: confirme sempre no anúncio.</p>`;
+  $('stats').innerHTML = [[cars.length, 'anúncios'], [auto, 'automáticos'], [bar, 'abaixo da média ou com selo'], [cars.filter(c => c.nivel === 'alta').length, 'com segurança alta'], [brl(Math.min(...cars.map(c => c.preco))), 'mais barato']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+  $('foot').innerHTML = `<p><b>Como estes dados foram feitos.</b> Anúncios lidos de ${fontes.map(f => `${esc(f.nome)} (${data(f.quando)})`).join(' e ')}. A média de cada carro é a mediana dos anúncios do mesmo modelo e ano aqui reunidos (precisa de 3 ou mais). O nível de segurança (0 a 100) soma a confiança do site, se é loja ou particular, se o anúncio tem km e cidade, e se o preço está coerente com a média; abaixo de 40 é "baixa" e fica escondido por padrão. Webmotors bloqueia leitura automática e Kavak carrega os carros só no navegador, então use os links. Preços mudam todo dia: confirme sempre no anúncio.</p>`;
 }
 
 function liga() {
@@ -290,7 +320,7 @@ function liga() {
 function limpa() {
   for (const k in st) st[k].clear();
   for (const id of campos) $(id).value = '';
-  $('reg').value = meta.regiaoPadrao ? 'local' : ''; $('ord').value = 'score'; $('bom').checked = false; $('safe').checked = true; $('fav').checked = false;
+  $('reg').value = meta.regiaoPadrao ? 'local' : ''; $('ord').value = 'score'; $('bom').checked = false; $('seg').value = 'media'; $('fav').checked = false;
   syncChips();
 }
 

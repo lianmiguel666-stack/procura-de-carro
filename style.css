@@ -92,3 +92,7 @@ dialog::backdrop{background:#0008}
 .best{color:var(--ok);font-weight:700}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20}
 .loading{padding:40px;text-align:center;color:var(--mut)}
+.seg{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;font-family:Inter,sans-serif;vertical-align:middle}
+.seg-alta{background:light-dark(#c9f2dd,#11523a);color:light-dark(#0b4d30,#c9f2dd)}
+.seg-media{background:light-dark(#fdecc0,#5a4508);color:light-dark(#6b4c00,#fdecc0)}
+.seg-baixa{background:light-dark(#ffd3df,#5c0f27);color:light-dark(#8a0a33,#ffd3df)}

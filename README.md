@@ -10,7 +10,9 @@ Comparador de anúncios de carros usados reunidos de vários sites brasileiros (
 - **Filtros**: site de origem, marca, câmbio (automático/manual), cor, preço, ano, km, categoria, estado e busca por modelo, versão ou cidade.
 - **Preço contra a média**: cada carro mostra quanto está abaixo ou acima da mediana dos anúncios do mesmo modelo e ano.
 - **Nota de cada carro**: junta o selo de preço do Mobiauto, a diferença da média, o ano, a km por ano e o câmbio.
+- **Nível de segurança (0 a 100)** em cada anúncio: soma a confiança do site, se é loja ou particular, se tem km e cidade, e se o preço está coerente com a média. Filtro para ver só segurança alta ou média, e ordenação "Mais seguro".
 - **Anúncios suspeitos**: km impossível ou preço 30% abaixo da média ficam marcados e escondidos por padrão (possível erro ou golpe).
+- **Sites em ordem de confiança**: locadoras e Kavak (venda direta com garantia), Mobiauto e Chaves na Mão (só lojas), Webmotors, Mercado Livre e Usados BR (lojas e particulares), OLX por último (sem verificação).
 - **Favoritos** e **comparação lado a lado** de até 4 carros (ficam salvos no seu navegador).
 - **Cartões ou tabela**, e **Copiar planilha** para colar no Excel ou Google Planilhas.
 - **Melhores escolhas por orçamento**, calculadas a partir dos anúncios.

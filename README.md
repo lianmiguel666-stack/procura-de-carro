@@ -1,6 +1,6 @@
 # Procura de carro
 
-Comparador de anúncios de carros usados reunidos de vários sites brasileiros (hoje **Mobiauto**, **OLX** e **Chaves na Mão**), com foco em **Curitiba e região** e nas ofertas de **Volkswagen, Fiat e Renault**. Dá para trocar a região para o Paraná ou o Brasil todo.
+Comparador de anúncios de carros usados reunidos de vários sites brasileiros (hoje **Mobiauto**, **OLX**, **Chaves na Mão** e **SóCarrão**), com foco em **Curitiba e região** e nas ofertas de **Volkswagen, Fiat e Renault**. Dá para trocar a região para o Paraná ou o Brasil todo.
 
 **Acesse o site:** <https://lianmiguel666-stack.github.io/procura-de-carro/>
 
@@ -12,7 +12,8 @@ Comparador de anúncios de carros usados reunidos de vários sites brasileiros (
 - **Nota de cada carro**: junta o selo de preço do Mobiauto, a diferença da média, o ano, a km por ano e o câmbio.
 - **Nível de segurança (0 a 100)** em cada anúncio: soma a confiança do site, se é loja ou particular, se tem km e cidade, e se o preço está coerente com a média. Filtro para ver só segurança alta ou média, e ordenação "Mais seguro".
 - **Anúncios suspeitos**: km impossível ou preço 30% abaixo da média ficam marcados e escondidos por padrão (possível erro ou golpe).
-- **Sites em ordem de confiança**: locadoras e Kavak (venda direta com garantia), Mobiauto e Chaves na Mão (só lojas), Webmotors, Mercado Livre e Usados BR (lojas e particulares), OLX por último (sem verificação).
+- **15 sites com carros em Curitiba**, em ordem de confiança: Localiza, Movida e Unidas Seminovos, Kavak e Barigui Seminovos (venda direta com garantia), Mobiauto e Chaves na Mão (só lojas), SóCarrão, Webmotors, iCarros, Napista, Mercado Livre e Usados BR (lojas e particulares), OLX e Facebook Marketplace por último (sem verificação). Links já abrem na busca de Curitiba quando o site permite.
+- **Garantia de loja**: anúncios do SóCarrão com "Garantia 1 ano" ganham pontos de segurança.
 - **Favoritos** e **comparação lado a lado** de até 4 carros (ficam salvos no seu navegador).
 - **Cartões ou tabela**, e **Copiar planilha** para colar no Excel ou Google Planilhas.
 - **Melhores escolhas por orçamento**, calculadas a partir dos anúncios.
@@ -55,6 +56,12 @@ A OLX não deixa scripts de fora do navegador lerem as páginas, então a coleta
 2. Aperte F12, vá em **Console**, cole o conteúdo de `scripts/olx-console.js` e aperte Enter.
 3. Ele baixa `olx.json`. Mova para a pasta do projeto e rode `npm run juntar olx.json`.
 
+### SóCarrão (pelo navegador)
+
+1. Abra <https://www.socarrao.com.br>, aperte F12 e vá em **Console**.
+2. Cole o conteúdo de `scripts/socarrao-console.js` e aperte Enter. Ele lê as páginas de Curitiba e região e baixa `socarrao.json`.
+3. Rode `npm run juntar socarrao.json`.
+
 ### Atualização diária no GitHub
 
 O workflow `.github/workflows/atualizar.yml` roda a coleta do Mobiauto todo dia às 7h e salva `data/cars.json`. Se o Mobiauto bloquear os servidores do GitHub, a coleta falha sem mudar nada; aí rode `npm run coletar` no seu computador e faça push.
@@ -70,7 +77,7 @@ O workflow `.github/workflows/atualizar.yml` roda a coleta do Mobiauto todo dia 
 - **Kavak**: carrega os carros só depois que a página abre no navegador.
 - **Mercado Livre**: pede login para ver a busca.
 - **iCarros**: hoje funciona como catálogo, sem anúncios para listar.
-- **Usados BR e seminovos de locadoras**: ainda não têm coletor. A página traz links prontos para todos.
+- **Usados BR, Napista, Facebook Marketplace e seminovos de locadoras**: ainda não têm coletor. A página traz links prontos para todos.
 
 ## Estrutura
 
@@ -80,11 +87,12 @@ data/cars.json                  anúncios (lista em "carros")
 scripts/coletar.mjs             coletor do Mobiauto
 scripts/chavesnamao.mjs         coletor do Chaves na Mão
 scripts/olx-console.js          coletor da OLX (rodar no navegador)
+scripts/socarrao-console.js     coletor do SóCarrão (rodar no navegador)
 scripts/juntar.mjs              junta um arquivo de outra fonte ao data/cars.json
 scripts/servir.mjs              servidor local
 ```
 
-Cada anúncio em `data/cars.json` tem: `id, preco, km, marca, modelo, versao, ano, anoModelo, categoria, cambio, cor, cidade, uf, selo, url, fonte`.
+Cada anúncio em `data/cars.json` tem: `id, preco, km, marca, modelo, versao, ano, anoModelo, categoria, cambio, cor, cidade, uf, selo, url, fonte` (e `garantia` nos do SóCarrão).
 
 ## Aviso
 

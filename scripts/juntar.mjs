@@ -13,13 +13,14 @@ const CAT = { Virtus: 'Sedan', Cronos: 'Sedan', Voyage: 'Sedan', Logan: 'Sedan',
   Fiorino: 'Furgão & Van', Kangoo: 'Furgão & Van', Master: 'Furgão & Van', Ducato: 'Furgão & Van' };
 
 const novo = JSON.parse(await readFile(arq, 'utf8'));
-const fonte = (novo.carros?.[0]?.fonte) || novo.fonte?.toLowerCase();
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g, '');
+const fonte = (novo.carros?.[0]?.fonte) || norm(novo.fonte);
 let base = { carros: [], fontes: [] };
 try { base = JSON.parse(await readFile(destino, 'utf8')); } catch {}
 
 const carros = (novo.carros || []).map(c => ({ ...c, categoria: c.categoria || CAT[c.modelo] || 'Hatch' }));
 base.carros = [...(base.carros || []).filter(c => c.fonte !== fonte), ...carros];
-base.fontes = [...(base.fontes || []).filter(f => f.nome.toLowerCase() !== fonte), { nome: novo.fonte || fonte, quando: novo.quando || new Date().toISOString() }];
+base.fontes = [...(base.fontes || []).filter(f => norm(f.nome) !== fonte), { nome: novo.fonte || fonte, quando: novo.quando || new Date().toISOString() }];
 base.fonte = base.fontes.map(f => f.nome).join(' + ');
 base.geradoEm = new Date().toISOString();
 await writeFile(destino, JSON.stringify(base).replace(/\},\{"id"/g, '},\n{"id"'));

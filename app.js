@@ -9,7 +9,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
 const CORES = { branco: '#ffffff', prata: '#c0c6cc', preto: '#111111', cinza: '#6b7278', vermelho: '#d1192b', azul: '#1f5fd1', verde: '#2f8a4a', bege: '#d8c7a0', marrom: '#6e4a2e', amarelo: '#f2c200', dourado: '#c28b00', vinho: '#7a1020', laranja: '#e17000' };
-const FONTES = { mobiauto: 'Mobiauto', olx: 'OLX', chavesnamao: 'Chaves na Mão', webmotors: 'Webmotors', icarros: 'iCarros', kavak: 'Kavak' };
+const FONTES = { mobiauto: 'Mobiauto', olx: 'OLX', chavesnamao: 'Chaves na Mão', socarrao: 'SóCarrão', webmotors: 'Webmotors', icarros: 'iCarros', kavak: 'Kavak' };
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2 0 3.4 1.1 4.4 2.5C12 6.1 13.4 5 15.4 5 19 5 21 8.6 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg>';
 const ANO_ATUAL = new Date().getFullYear();
 
@@ -17,6 +17,7 @@ const ANO_ATUAL = new Date().getFullYear();
 const CONFIANCA = {
   mobiauto: { base: 30, vendedor: 'Loja', nivel: 'Alta', motivo: 'Só lojas e concessionárias com CNPJ anunciam; o site compara o preço com o mercado.' },
   chavesnamao: { base: 25, vendedor: 'Loja', nivel: 'Alta', motivo: 'Quase só lojas cadastradas, com endereço e telefone da loja no anúncio.' },
+  socarrao: { base: 15, vendedor: 'Loja ou particular', nivel: 'Média', motivo: 'Site nascido em Curitiba, com lojas e particulares. Lojas parceiras mostram selo de garantia de 1 ano.' },
   olx: { base: 0, vendedor: 'Loja ou particular', nivel: 'Média', motivo: 'Qualquer pessoa anuncia sem verificação. É onde mais acontecem golpes de falso vendedor.' },
 };
 const NIVEIS = [['alta', 'Segurança alta', 60], ['media', 'Segurança média', 40], ['baixa', 'Segurança baixa', -Infinity]];
@@ -62,6 +63,7 @@ function prepara(lista) {
     else if (c.diff <= -30) { seg -= 30; c.motivosSeg.push('preço muito abaixo da média'); }
     else c.motivosSeg.push('preço fora da média');
     if (c.selo) seg += 5;
+    if (c.garantia) { seg += 10; c.motivosSeg.push('loja oferece garantia de 1 ano'); }
     if (c.km != null && c.km < 1000 && c.ano < ANO_ATUAL - 1) seg -= 25;
     c.seg = Math.max(0, Math.min(100, seg + 20));
     c.nivel = nivelDe(c.seg)[0];
@@ -172,8 +174,9 @@ function links() {
   const olxLoc = reg === 'local' ? '/estado-pr/regiao-de-curitiba-e-paranagua' : reg === 'estado' ? '/estado-pr' : '';
   const olx = 'https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios' + (olxM ? '/' + olxM : '') + olxLoc + gb;
   const cnm = `https://www.chavesnamao.com.br/carros/${reg ? 'pr-curitiba' : 'brasil'}/${mk ? mk + '/' : ''}`;
-  const wm = 'https://www.webmotors.com.br/carros/estoque' + (mk ? '/' + mk : '');
-  $('ext').innerHTML = `Ver todos os anúncios desta busca em <a href="${mob}" target="_blank" rel="noopener">Mobiauto</a>, <a href="${olx}" target="_blank" rel="noopener">OLX</a>, <a href="${cnm}" target="_blank" rel="noopener">Chaves na Mão</a> ou <a href="${wm}" target="_blank" rel="noopener">Webmotors</a>.`;
+  const wm = reg ? 'https://www.webmotors.com.br/carros-usados/pr-curitiba' + (mk ? '/' + mk : '') : 'https://www.webmotors.com.br/carros/estoque' + (mk ? '/' + mk : '');
+  const sc = 'https://www.socarrao.com.br/curitiba-regiao';
+  $('ext').innerHTML = `Ver todos os anúncios desta busca em <a href="${mob}" target="_blank" rel="noopener">Mobiauto</a>, <a href="${olx}" target="_blank" rel="noopener">OLX</a>, <a href="${cnm}" target="_blank" rel="noopener">Chaves na Mão</a>, <a href="${sc}" target="_blank" rel="noopener">SóCarrão</a> ou <a href="${wm}" target="_blank" rel="noopener">Webmotors</a>.`;
 }
 
 function render() {
@@ -257,15 +260,23 @@ function picks() {
   };
 }
 
+// 15 sites com carros em Curitiba e região, em ordem de confiança
 const SITES = [
-  { n: 'Seminovos de locadoras', c: 'Alta', cm: 'A empresa vende direto, com nota fiscal, revisões na rede e garantia. Km costuma ser alta.', x: [['Localiza Seminovos', 'https://seminovos.localiza.com/'], ['Movida Seminovos', 'https://www.seminovosmovida.com.br/'], ['Unidas Seminovos', 'https://www.seminovosunidas.com.br/']] },
-  { n: 'Kavak', c: 'Alta', cm: 'A própria empresa vende, depois de inspeção, com garantia e troca. Costuma ser mais caro.', l: m => `https://www.kavak.com/br/seminovos/${m}` },
+  { n: 'Localiza Seminovos', c: 'Alta', cm: 'A locadora vende direto nas lojas de Curitiba, com nota fiscal, histórico de revisões e garantia. Km costuma ser alta.', x: [['Carros em Curitiba', 'https://seminovos.localiza.com/carros/pr-curitiba']] },
+  { n: 'Movida Seminovos', c: 'Alta', cm: 'Venda direta da locadora, com revisões em dia e garantia. Tem loja na região de Curitiba.', x: [['Abrir Movida', 'https://www.seminovosmovida.com.br/']] },
+  { n: 'Unidas Seminovos', c: 'Alta', cm: 'Venda direta da locadora, com laudo e garantia. Escolha a loja de Curitiba no site.', x: [['Abrir Unidas', 'https://www.seminovosunidas.com.br/']] },
+  { n: 'Kavak', c: 'Alta', cm: 'A própria empresa vende depois de inspeção, com garantia e troca. Costuma ser mais caro.', l: m => `https://www.kavak.com/br/seminovos/${m}` },
+  { n: 'Barigui Seminovos', c: 'Alta', cm: 'Grupo de concessionárias de Curitiba. Carros revisados e com procedência; o estoque aparece também no Mobiauto.', x: [['Estoque da loja', 'https://www.mobiauto.com.br/comprar/estoque/barigui-seminovos-torres-3018']] },
   { n: 'Mobiauto', c: 'Alta', f: 1, cm: 'Só lojas e concessionárias com CNPJ anunciam, e o site marca "Bom preço" comparando com o mercado.', l: m => `https://www.mobiauto.com.br/comprar/carros/pr-curitiba/${m}` },
   { n: 'Chaves na Mão', c: 'Alta', f: 1, cm: 'Quase só lojas cadastradas, com endereço da loja. Muito forte em Curitiba.', l: m => `https://www.chavesnamao.com.br/carros/pr-curitiba/${m}/` },
-  { n: 'Webmotors', c: 'Média', cm: 'Maior estoque do país, com lojas e particulares e comparação com a FIPE. Bloqueia leitura automática, então abra pelos botões.', l: m => `https://www.webmotors.com.br/carros/estoque/${m}` },
+  { n: 'SóCarrão', c: 'Média', f: 1, cm: 'Classificado que nasceu em Curitiba, com muitas lojas da região e alguns particulares. Prefira anúncios com selo "Garantia 1 ano".', x: [['Curitiba e região', 'https://www.socarrao.com.br/curitiba-regiao']] },
+  { n: 'Webmotors', c: 'Média', cm: 'Maior estoque do país, com lojas e particulares e comparação com a FIPE. Bloqueia leitura automática, então abra pelos botões.', l: m => `https://www.webmotors.com.br/carros-usados/pr-curitiba/${m}` },
+  { n: 'iCarros', c: 'Média', cm: 'Do Itaú, quase só lojas. Pede login para ver todos os detalhes.', x: [['Usados em Curitiba', 'https://www.icarros.com.br/comprar/usados/curitiba-pr']] },
+  { n: 'Napista', c: 'Média', cm: 'Marketplace com lojas da região e simulação de financiamento no próprio anúncio.', x: [['Carros em Curitiba', 'https://napista.com.br/busca/carro/pr/curitiba']] },
   { n: 'Mercado Livre Veículos', c: 'Média', cm: 'Lojas e particulares; o perfil do vendedor mostra reputação. Pede login para ver a busca.', x: [['Abrir Mercado Livre', 'https://carros.mercadolivre.com.br/']] },
   { n: 'Usados BR', c: 'Média', cm: 'Classificado menor, quase só lojas. Vale olhar quando o modelo está escasso.', x: [['Abrir Usados BR', 'https://www.usadosbr.com/']] },
   { n: 'OLX', c: 'Baixa', f: 1, cm: 'Qualquer pessoa anuncia sem verificação. Tem os menores preços, mas também a maioria dos golpes: nunca pague sinal antes de ver o carro e o documento.', l: m => `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/${m === 'volkswagen' ? 'vw-volkswagen' : m}/estado-pr/regiao-de-curitiba-e-paranagua` },
+  { n: 'Facebook Marketplace', c: 'Baixa', cm: 'Muitos particulares de Curitiba e preços baixos, mas zero verificação. Só negocie vendo o carro e o documento pessoalmente.', x: [['Veículos em Curitiba', 'https://www.facebook.com/marketplace/curitiba/vehicles']] },
   { n: 'Tabela FIPE', c: 'Referência', cm: 'Não vende carros: é a referência oficial de preço. Consulte antes de negociar.', x: [['Consultar FIPE', 'https://veiculos.fipe.org.br/']] },
 ];
 const NIVEL_CLS = { Alta: 'alta', 'Média': 'media', Baixa: 'baixa', 'Referência': 'media' };
@@ -289,7 +300,7 @@ function topo() {
   $('sub').textContent = `${cars.length} anúncios de ${fontes.map(f => f.nome).join(', ')}, coletados em ${data(meta.geradoEm)}${nLoc ? `, sendo ${nLoc} em ${meta.regiaoPadrao.nome}` : ''}. Filtre por cor, câmbio, preço, ano e km. Cada carro mostra quanto está abaixo ou acima da média do mesmo modelo e ano.`;
   const auto = cars.filter(c => c.cambio === 'Automático').length, bar = cars.filter(c => c.barato && !c.suspeito).length;
   $('stats').innerHTML = [[cars.length, 'anúncios'], [auto, 'automáticos'], [bar, 'abaixo da média ou com selo'], [cars.filter(c => c.nivel === 'alta').length, 'com segurança alta'], [brl(Math.min(...cars.map(c => c.preco))), 'mais barato']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
-  $('foot').innerHTML = `<p><b>Como estes dados foram feitos.</b> Anúncios lidos de ${fontes.map(f => `${esc(f.nome)} (${data(f.quando)})`).join(' e ')}. A média de cada carro é a mediana dos anúncios do mesmo modelo e ano aqui reunidos (precisa de 3 ou mais). O nível de segurança (0 a 100) soma a confiança do site, se é loja ou particular, se o anúncio tem km e cidade, e se o preço está coerente com a média; abaixo de 40 é "baixa" e fica escondido por padrão. Webmotors bloqueia leitura automática e Kavak carrega os carros só no navegador, então use os links. Preços mudam todo dia: confirme sempre no anúncio.</p>`;
+  $('foot').innerHTML = `<p><b>Como estes dados foram feitos.</b> Anúncios lidos de ${fontes.map(f => `${esc(f.nome)} (${data(f.quando)})`).join(' e ')}. A média de cada carro é a mediana dos anúncios do mesmo modelo e ano aqui reunidos (precisa de 3 ou mais). O nível de segurança (0 a 100) soma a confiança do site, se é loja ou particular, se o anúncio tem km e cidade, e se o preço está coerente com a média; abaixo de 40 é "baixa" e fica escondido por padrão. Anúncios do SóCarrão com garantia de loja ganham pontos. Webmotors bloqueia leitura automática e Kavak carrega os carros só no navegador, então use os links. Preços mudam todo dia: confirme sempre no anúncio.</p>`;
 }
 
 function liga() {

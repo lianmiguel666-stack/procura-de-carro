@@ -110,7 +110,9 @@ function salvaFiltros() {
 function carregaFiltros() {
   const f = store.get('pc-filtros', null);
   if (!f) return;
-  for (const k in st) (f[k] || []).forEach(v => st[k].add(v));
+  // ignora filtros salvos que não existem mais nos anúncios (não haveria botão para desligar)
+  const botoes = [...document.querySelectorAll('.chips button')];
+  for (const k in st) (f[k] || []).forEach(v => { if (botoes.some(b => b.dataset.k === k && b.dataset.v === v)) st[k].add(v); });
   for (const id of campos) if (f[id] != null && [...($(id).options || [{ value: f[id] }])].some(o => o.value === f[id] || o.text === f[id])) $(id).value = f[id];
   for (const id of checks) if (f[id] != null) $(id).checked = f[id];
 }
@@ -183,7 +185,7 @@ function render() {
   const r = filtrados();
   $('count').textContent = r.length + (r.length === 1 ? ' carro' : ' carros');
   const vis = r.slice(0, limit);
-  $('list').innerHTML = !r.length ? '<div class="empty">Nenhum carro com esses filtros. Tente aumentar o preço máximo, tirar a cor ou desmarcar "esconder suspeitos".</div>'
+  $('list').innerHTML = !r.length ? '<div class="empty">Nenhum carro com esses filtros. Tente aumentar o preço máximo, tirar a cor ou escolher "Qualquer" no nível de segurança.</div>'
     : view === 'grid' ? `<div class="grid">${vis.map(card).join('')}</div>` : tabela(vis);
   $('more').hidden = r.length <= limit;
   $('vGrid').setAttribute('aria-pressed', view === 'grid');

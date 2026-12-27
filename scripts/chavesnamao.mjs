@@ -47,6 +47,7 @@ for (const m of marcas) for (let p = 1; p <= paginas; p++) {
 }
 console.log();
 const novos = [...todos.values()].filter(c => c.preco >= 5000);
+if (!novos.length) { console.error(`Nenhum anúncio coletado. ${saida} não foi alterado.`); process.exit(1); }
 let base = { carros: [], fontes: [] };
 try { base = JSON.parse(await readFile(saida, 'utf8')); } catch {}
 base.carros = [...base.carros.filter(c => c.fonte !== 'chavesnamao'), ...novos];

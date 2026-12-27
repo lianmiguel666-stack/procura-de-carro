@@ -145,6 +145,11 @@ async function main() {
     visto.add(k);
     return true;
   });
+  if (!carros.length) { // site bloqueou ou nada encontrado: não apaga os anúncios que já existem
+    console.error(`Nenhum anúncio coletado. ${o.saida} não foi alterado.`);
+    process.exitCode = 1;
+    return;
+  }
   if (o.porModelo) {
     const peso = c => (c.selo === 'super' ? 2 : c.selo === 'bom' ? 1 : 0);
     const grupos = {};
@@ -179,7 +184,6 @@ async function main() {
   await mkdir(dirname(o.saida), { recursive: true });
   await writeFile(o.saida, JSON.stringify(saida).replace(/\},\{"id"/g, '},\n{"id"'));
   console.log(`Pronto: ${carros.length} anúncios salvos em ${o.saida}`);
-  if (!carros.length) process.exitCode = 1;
 }
 
 main();

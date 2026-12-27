@@ -13,6 +13,7 @@ const CAT = { Virtus: 'Sedan', Cronos: 'Sedan', Voyage: 'Sedan', Logan: 'Sedan',
   Fiorino: 'Furgão & Van', Kangoo: 'Furgão & Van', Master: 'Furgão & Van', Ducato: 'Furgão & Van' };
 
 const novo = JSON.parse(await readFile(arq, 'utf8'));
+if (!novo.carros?.length) { console.error(`${arq} não tem anúncios. ${destino} não foi alterado.`); process.exit(1); }
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g, '');
 const fonte = (novo.carros?.[0]?.fonte) || norm(novo.fonte);
 let base = { carros: [], fontes: [] };

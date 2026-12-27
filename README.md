@@ -97,3 +97,7 @@ Cada anúncio em `data/cars.json` tem: `id, preco, km, marca, modelo, versao, an
 ## Aviso
 
 Os dados vêm de páginas públicas e servem só para pesquisa pessoal. Respeite os termos de uso de cada site, não rode as coletas com frequência alta e sempre confirme preço e disponibilidade no anúncio original.
+
+## Créditos
+
+Criado por **Lian Evangelista**, com a ajuda do [Claude](https://claude.com), a IA da Anthropic, na verificação de bugs e nos testes.
